@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学生フリーランス税金シミュレーター（令和7年分）</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#191c23; --card2:#20242d; --line:#2b303b;
+    --txt:#e8eaed; --sub:#9aa3b2; --accent:#4f9cf9; --accent2:#3ad6a8;
+    --warn:#f6c453; --danger:#f47174; --ok:#3ad6a8;
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f4f6fb; --card:#ffffff; --card2:#f0f3f9; --line:#e2e7f0;
+      --txt:#1a1f2b; --sub:#5c6675; --accent:#2f6fed; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:920px;margin:0 auto;padding:20px 16px 80px;}
+  header h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:.02em;}
+  header p{color:var(--sub);margin:0 0 8px;font-size:.9rem;}
+  .badge{display:inline-block;background:var(--card2);border:1px solid var(--line);
+    color:var(--sub);font-size:.72rem;padding:2px 10px;border-radius:999px;margin-right:6px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px;}
+  @media(max-width:720px){.grid{grid-template-columns:1fr;}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;}
+  .card h2{font-size:1rem;margin:0 0 14px;display:flex;align-items:center;gap:8px;}
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);}
+  label.field{display:block;margin-bottom:14px;}
+  label.field .lbl{font-size:.82rem;color:var(--sub);display:block;margin-bottom:5px;}
+  label.field .hint{font-size:.72rem;color:var(--sub);opacity:.85;}
+  input[type=number],select{width:100%;padding:10px 12px;background:var(--card2);
+    border:1px solid var(--line);border-radius:10px;color:var(--txt);font-size:1rem;
+    font-family:inherit;-moz-appearance:textfield;}
+  input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .check{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;cursor:pointer;font-size:.9rem;}
+  .check input{margin-top:4px;width:18px;height:18px;accent-color:var(--accent);}
+  .check .sub{color:var(--sub);font-size:.75rem;display:block;}
+
+  /* results */
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .kpi{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;}
+  .kpi .k{font-size:.75rem;color:var(--sub);}
+  .kpi .v{font-size:1.35rem;font-weight:700;margin-top:2px;}
+  .kpi .v small{font-size:.75rem;font-weight:400;color:var(--sub);}
+  .kpi.big{grid-column:1/-1;}
+  .v.pos{color:var(--ok);} .v.neg{color:var(--danger);}
+
+  table.brk{width:100%;border-collapse:collapse;font-size:.86rem;margin-top:6px;}
+  table.brk td{padding:6px 4px;border-bottom:1px dashed var(--line);}
+  table.brk td:last-child{text-align:right;font-variant-numeric:tabular-nums;}
+  table.brk tr.total td{border-bottom:none;font-weight:700;border-top:2px solid var(--line);padding-top:9px;}
+  table.brk .muted{color:var(--sub);}
+
+  /* wall dashboard */
+  .wall{margin-bottom:16px;}
+  .wall .top{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:6px;}
+  .wall .top b{font-weight:700;}
+  .bar{height:12px;background:var(--card2);border-radius:999px;overflow:hidden;position:relative;border:1px solid var(--line);}
+  .bar > i{display:block;height:100%;border-radius:999px;transition:width .35s ease,background .35s;}
+  .wall .cap{font-size:.74rem;color:var(--sub);margin-top:5px;}
+  .status{font-size:.8rem;padding:2px 9px;border-radius:999px;font-weight:600;}
+  .st-ok{background:rgba(58,214,168,.16);color:var(--ok);}
+  .st-warn{background:rgba(246,196,83,.16);color:var(--warn);}
+  .st-danger{background:rgba(244,113,116,.16);color:var(--danger);}
+
+  .note{font-size:.75rem;color:var(--sub);background:var(--card2);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;margin-top:16px;}
+  .note b{color:var(--txt);}
+  details{margin-top:10px;font-size:.82rem;}
+  details summary{cursor:pointer;color:var(--accent);}
+  .disclaimer{margin-top:22px;font-size:.72rem;color:var(--sub);border-top:1px solid var(--line);padding-top:14px;}
+  .foot-src{font-size:.68rem;color:var(--sub);opacity:.8;margin-top:6px;}
+  .foot-src a{color:var(--sub);}
+  .simline{font-size:.82rem;color:var(--sub);margin-top:2px;}
+  .simline b{color:var(--txt);}
+  .pill-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+
+  /* toolbar (save / import / export) */
+  .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;}
+  .btn{background:var(--card2);border:1px solid var(--line);color:var(--txt);
+    font:inherit;font-size:.8rem;padding:7px 12px;border-radius:9px;cursor:pointer;}
+  .btn:hover{border-color:var(--accent);}
+  .btn.danger:hover{border-color:var(--danger);color:var(--danger);}
+  .saved{font-size:.74rem;color:var(--sub);margin-left:auto;}
+  .saved b{color:var(--ok);}
+
+  /* mode toggle */
+  .modetog{display:inline-flex;background:var(--card2);border:1px solid var(--line);
+    border-radius:10px;padding:3px;margin-bottom:16px;}
+  .modetog label{font-size:.82rem;padding:6px 14px;border-radius:8px;cursor:pointer;color:var(--sub);}
+  .modetog input{display:none;}
+  .modetog input:checked + span{background:var(--accent);color:#fff;padding:6px 14px;border-radius:8px;display:inline-block;margin:-6px -14px;}
+
+  /* monthly ledger table */
+  .mtbl-wrap{overflow-x:auto;margin-bottom:14px;}
+  table.mtbl{width:100%;border-collapse:collapse;font-size:.82rem;min-width:340px;}
+  table.mtbl th{font-weight:600;color:var(--sub);font-size:.72rem;padding:4px 4px;text-align:right;border-bottom:1px solid var(--line);}
+  table.mtbl th:first-child{text-align:left;}
+  table.mtbl td{padding:3px 2px;border-bottom:1px dashed var(--line);}
+  table.mtbl td:first-child{color:var(--sub);white-space:nowrap;padding-right:6px;}
+  table.mtbl input{width:100%;padding:6px 7px;background:var(--card2);border:1px solid var(--line);
+    border-radius:7px;color:var(--txt);font-size:.86rem;text-align:right;-moz-appearance:textfield;}
+  table.mtbl input:focus{outline:2px solid var(--accent);border-color:transparent;}
+  table.mtbl tr.mtotal td{border-bottom:none;border-top:2px solid var(--line);
+    font-weight:700;padding-top:8px;text-align:right;font-variant-numeric:tabular-nums;}
+  table.mtbl tr.mtotal td:first-child{text-align:left;}
+  .mcap{font-size:.72rem;color:var(--sub);margin-bottom:10px;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🧾 学生フリーランス 税金シミュレーター</h1>
+    <p>個人事業主として働く学生のための、源泉徴収・確定申告・親の扶養まるっと概算ツール</p>
+    <span class="badge">令和7年分（2025年）税制改正 反映</span>
+    <span class="badge">源泉 → 還付／追納</span>
+    <span class="badge">扶養の壁</span>
+  </header>
+
+  <div class="grid">
+    <!-- ================= INPUT ================= -->
+    <section class="card">
+      <h2><span class="dot"></span>あなたの状況を入力</h2>
+
+      <div class="modetog">
+        <label><input type="radio" name="mode" value="monthly" checked><span>月別に入力</span></label>
+        <label><input type="radio" name="mode" value="annual"><span>年間まとめて</span></label>
+      </div>
+
+      <!-- 月別入力 -->
+      <div id="monthlyFields">
+        <div class="mcap">毎月の売上・経費を記録すると、年間合計を自動集計して税額に反映します。源泉徴収は明細（支払調書）の実額を入れると精度が上がります（空欄なら売上から自動計算）。</div>
+        <div class="mtbl-wrap">
+          <table class="mtbl">
+            <thead><tr><th>月</th><th>売上</th><th>経費</th><th>源泉(実額)</th></tr></thead>
+            <tbody id="monthRows"></tbody>
+            <tfoot>
+              <tr class="mtotal"><td>年間合計</td><td id="mTotalSales">¥0</td><td id="mTotalExp">¥0</td><td id="mTotalGen">¥0</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- 年間まとめて入力 -->
+      <div id="annualFields" class="hidden">
+        <label class="field">
+          <span class="lbl">事業の年間売上（税抜・報酬の合計）</span>
+          <input type="number" id="sales" value="1200000" min="0" step="10000" inputmode="numeric">
+          <span class="hint">クライアントから受け取る報酬の年間合計</span>
+        </label>
+
+        <label class="field">
+          <span class="lbl">年間の経費</span>
+          <input type="number" id="expenses" value="200000" min="0" step="10000" inputmode="numeric">
+          <span class="hint">PC・通信費・交通費・書籍など仕事に使ったお金</span>
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="lbl">申告方法</span>
+        <select id="aoiro">
+          <option value="650000">青色申告（65万円控除・e-Tax＋複式簿記）</option>
+          <option value="550000">青色申告（55万円控除・複式簿記）</option>
+          <option value="100000">青色申告（10万円控除・簡易簿記）</option>
+          <option value="0" selected>白色申告（控除なし）</option>
+        </select>
+        <span class="hint">青色申告は事前に届出が必要。控除が大きいほど税金が減ります</span>
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="withhold" checked>
+        <span>報酬から源泉徴収されている
+          <span class="sub">デザイン料・原稿料・講演料などは通常10.21%が天引きされます</span></span>
+      </label>
+
+      <label class="field">
+        <span class="lbl">アルバイト等の給与収入（年間・任意）</span>
+        <input type="number" id="kyuyo" value="0" min="0" step="10000" inputmode="numeric">
+        <span class="hint">事業のほかにバイトもしている場合。無ければ0</span>
+      </label>
+
+      <label class="field">
+        <span class="lbl">社会保険料など（年間・任意）</span>
+        <input type="number" id="shakaihoken" value="0" min="0" step="10000" inputmode="numeric">
+        <span class="hint">国民年金・国民健康保険を自分で払っている額。全額控除できます</span>
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="student" checked>
+        <span>学生である（勤労学生控除の対象）
+          <span class="sub">合計所得85万円以下なら27万円の控除。要件を満たす場合のみ自動適用</span></span>
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="age19_22" checked>
+        <span>年齢は19〜22歳（特定扶養の年代）
+          <span class="sub">親の扶養控除・特定親族特別控除の判定に使います</span></span>
+      </label>
+
+      <details>
+        <summary>親の税率を設定（扶養メリット計算用）</summary>
+        <label class="field" style="margin-top:10px;">
+          <span class="lbl">親（扶養する人）の所得税の限界税率</span>
+          <select id="parentRate">
+            <option value="0.05">5%（課税所得195万円以下）</option>
+            <option value="0.10" selected>10%（195〜330万円）</option>
+            <option value="0.20">20%（330〜695万円）</option>
+            <option value="0.23">23%（695〜900万円）</option>
+            <option value="0.33">33%（900〜1800万円）</option>
+          </select>
+          <span class="hint">親の年収が高いほど、あなたを扶養に入れる節税効果が大きくなります</span>
+        </label>
+      </details>
+
+      <div class="toolbar">
+        <button type="button" class="btn" id="btnExport">💾 バックアップを書き出し</button>
+        <button type="button" class="btn" id="btnImport">📂 読み込み</button>
+        <button type="button" class="btn danger" id="btnReset">🗑 リセット</button>
+        <input type="file" id="fileInput" accept="application/json,.json" class="hidden">
+        <span class="saved" id="savedInfo"></span>
+      </div>
+      <div class="mcap" style="margin-top:8px">入力内容はこの端末（ブラウザ）に<b style="color:var(--txt)">自動保存</b>されます。機種変更や別のブラウザに移すときは「書き出し」でJSONを保存 →「読み込み」で復元してください。</div>
+    </section>
+
+    <!-- ================= RESULT: あなた ================= -->
+    <section class="card">
+      <h2><span class="dot" style="background:var(--accent2)"></span>あなたの確定申告</h2>
+      <div class="kpis">
+        <div class="kpi big">
+          <div class="k" id="settleLabel">確定申告での還付額</div>
+          <div class="v" id="settle">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k">源泉徴収された額</div>
+          <div class="v" id="withheld" style="font-size:1.1rem">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k">確定した所得税（復興税込）</div>
+          <div class="v" id="incomeTax" style="font-size:1.1rem">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k">住民税の概算（翌年払い）</div>
+          <div class="v" id="juminTax" style="font-size:1.1rem">—</div>
+        </div>
+        <div class="kpi">
+          <div class="k">手取り（売上−経費−税）</div>
+          <div class="v" id="tedori" style="font-size:1.1rem">—</div>
+        </div>
+      </div>
+
+      <details open>
+        <summary>計算の内訳を見る</summary>
+        <table class="brk" id="breakdown"></table>
+      </details>
+    </section>
+  </div>
+
+  <!-- ================= 扶養の壁 ================= -->
+  <section class="card" style="margin-top:16px;">
+    <h2><span class="dot" style="background:var(--warn)"></span>親の扶養の壁ダッシュボード</h2>
+    <div id="walls"></div>
+    <div class="note" id="parentBenefit"></div>
+  </section>
+
+  <!-- ================= 経費シミュ ================= -->
+  <section class="card" style="margin-top:16px;">
+    <h2><span class="dot" style="background:var(--accent)"></span>経費・売上シミュレーション</h2>
+    <div id="simarea"></div>
+  </section>
+
+  <div class="disclaimer">
+    ⚠️ <b>本ツールは概算です。</b>令和7年（2025年）分の主な制度をもとに自動計算していますが、
+    住民税は自治体により非課税基準や均等割が異なり、また各種控除・特例をすべて反映しているわけではありません。
+    源泉徴収は報酬の種類によって対象・税率が異なります。実際の申告額を保証するものではないため、
+    正確な金額は<b>お近くの税務署・税理士・確定申告ソフト</b>でご確認ください。
+    <div class="foot-src">
+      参考：国税庁「令和7年度税制改正による所得税の基礎控除の見直し等」、
+      特定親族特別控除（No.1177）、源泉徴収（No.2792）、勤労学生控除（No.1175）。
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+   税額計算ロジック（令和7年分 / 2025年）
+   数値の根拠は国税庁・財務省の令和7年度税制改正資料に基づく概算。
+   ========================================================================= */
+const yen = n => "¥" + Math.round(n).toLocaleString("ja-JP");
+const man = n => (n/10000);
+
+// --- 基礎控除（令和7・8年の特例加算込み・合計所得金額に応じて変動）---
+function kisoKojo(goukei){
+  if (goukei <= 1320000) return 950000;
+  if (goukei <= 3360000) return 880000;
+  if (goukei <= 4890000) return 680000;
+  if (goukei <= 6550000) return 630000;
+  if (goukei <= 23500000) return 580000;
+  if (goukei <= 24000000) return 480000;
+  if (goukei <= 24500000) return 320000;
+  if (goukei <= 25000000) return 160000;
+  return 0;
+}
+
+// --- 給与所得控除（令和7年分・最低保障65万円）---
+function kyuyoShotokuKojo(shunyu){
+  if (shunyu <= 1900000) return Math.min(shunyu, 650000);
+  if (shunyu <= 3600000) return shunyu*0.30 + 80000;
+  if (shunyu <= 6600000) return shunyu*0.20 + 440000;
+  if (shunyu <= 8500000) return shunyu*0.10 + 1100000;
+  return 1950000;
+}
+
+// --- 所得税の速算表（課税所得→税額）---
+function shotokuzei(kazei){
+  const t = [
+    [1950000,0.05,0],[3300000,0.10,97500],[6950000,0.20,427500],
+    [9000000,0.23,636000],[18000000,0.33,1536000],[40000000,0.40,2796000],
+    [Infinity,0.45,4796000]
+  ];
+  for (const [cap,rate,ded] of t){ if (kazei <= cap) return Math.max(0, kazei*rate - ded); }
+  return 0;
+}
+// 限界税率（追加1円にかかる所得税率）
+function marginalRate(kazei){
+  const bands=[[1950000,0.05],[3300000,0.10],[6950000,0.20],[9000000,0.23],
+    [18000000,0.33],[40000000,0.40],[Infinity,0.45]];
+  for (const [cap,rate] of bands){ if (kazei <= cap) return rate; }
+  return 0.45;
+}
+
+// --- 源泉徴収額（報酬に対して）---
+function gensen(hoshu){
+  if (hoshu <= 1000000) return Math.floor(hoshu * 0.1021);
+  return Math.floor((hoshu - 1000000) * 0.2042 + 102100);
+}
+
+// --- 特定親族特別控除（19〜22歳・子の合計所得に応じた親の控除額：所得税）---
+function tokuteiShinzoku(goukei){
+  if (goukei <= 580000) return {name:"特定扶養控除", val:630000}; // 通常の扶養内
+  if (goukei <= 850000)  return {name:"特定親族特別控除", val:630000};
+  if (goukei <= 900000)  return {name:"特定親族特別控除", val:610000};
+  if (goukei <= 950000)  return {name:"特定親族特別控除", val:510000};
+  if (goukei <= 1000000) return {name:"特定親族特別控除", val:410000};
+  if (goukei <= 1050000) return {name:"特定親族特別控除", val:310000};
+  if (goukei <= 1100000) return {name:"特定親族特別控除", val:210000};
+  if (goukei <= 1150000) return {name:"特定親族特別控除", val:110000};
+  if (goukei <= 1200000) return {name:"特定親族特別控除", val:60000};
+  if (goukei <= 1230000) return {name:"特定親族特別控除", val:30000};
+  return {name:"控除なし", val:0};
+}
+// 住民税側の扶養控除（概算・上限45万で頭打ち）
+function tokuteiShinzokuJumin(goukei){
+  if (goukei <= 580000) return 450000;
+  if (goukei <= 850000) return 450000;
+  return Math.min(450000, tokuteiShinzoku(goukei).val); // ざっくり概算
+}
+
+/* ============================ メイン計算 ============================ */
+function calc(inp){
+  const profit = inp.sales - inp.expenses;               // 事業の利益
+  const aoiroApplied = profit > 0 ? Math.min(inp.aoiro, profit) : 0;
+  const jigyoShotoku = profit - aoiroApplied;            // 事業所得（損失なら負）
+
+  const kyuyoShotoku = Math.max(0, inp.kyuyo - kyuyoShotokuKojo(inp.kyuyo));
+  const goukeiShotoku = Math.max(0, jigyoShotoku + kyuyoShotoku); // 合計所得金額
+
+  // 所得控除
+  const kiso = kisoKojo(goukeiShotoku);
+  const kinrouOK = inp.student && goukeiShotoku <= 850000;
+  const kinrou = kinrouOK ? 270000 : 0;
+  const shakai = inp.shakaihoken;
+  const kojoTotal = kiso + kinrou + shakai;
+
+  // 課税所得（1000円未満切捨）
+  const kazei = Math.max(0, Math.floor((goukeiShotoku - kojoTotal)/1000)*1000);
+
+  const baseTax = shotokuzei(kazei);
+  const fukkou = Math.floor(baseTax * 0.021);
+  const totalIncomeTax = Math.floor((baseTax + fukkou)/100)*100; // 100円未満切捨
+
+  // 源泉徴収額（実額の入力があればそれを優先、なければ売上から自動計算）
+  const withheld = (inp.withheldOverride != null && inp.withheldOverride > 0)
+    ? inp.withheldOverride
+    : (inp.withhold ? gensen(inp.sales) : 0);
+  const settle = withheld - totalIncomeTax; // +なら還付 / −なら追納
+
+  // 住民税（概算）：基礎控除43万・勤労学生26万で概算、税率10%＋均等割5000
+  const juminKiso = 430000;
+  const juminKinrou = kinrouOK ? 260000 : 0;
+  const juminKazei = Math.max(0, Math.floor((goukeiShotoku - juminKiso - juminKinrou - shakai)/1000)*1000);
+  // 住民税の非課税ライン（合計所得45万以下は概ね非課税：単身想定）
+  const juminHikazei = goukeiShotoku <= 450000;
+  const juminTax = juminHikazei ? 0 : Math.round(juminKazei*0.10 + 5000);
+
+  return {
+    profit, aoiroApplied, jigyoShotoku, kyuyoShotoku, goukeiShotoku,
+    kiso, kinrou, kinrouOK, shakai, kojoTotal, kazei,
+    baseTax, fukkou, totalIncomeTax, withheld, settle,
+    juminTax, juminKazei, juminHikazei,
+    marginal: marginalRate(kazei)
+  };
+}
+
+/* ============================ 入力の読み取り ============================ */
+const MONTH_LABELS = ["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"];
+
+function currentMode(){
+  const el = document.querySelector('input[name="mode"]:checked');
+  return el ? el.value : "monthly";
+}
+function readMonths(){
+  const out = [];
+  for (let i=0;i<12;i++){
+    const gv = id => { const el=document.getElementById(id); return el ? el.value : ""; };
+    out.push({ s: Math.max(0,parseFloat(gv("m-s-"+i))||0),
+               e: Math.max(0,parseFloat(gv("m-e-"+i))||0),
+               g: gv("m-g-"+i) });
+  }
+  return out;
+}
+function readInputs(){
+  const num = id => Math.max(0, parseFloat(document.getElementById(id).value)||0);
+  const mode = currentMode();
+  let sales, expenses, withheldOverride = null;
+  if (mode === "monthly"){
+    const ms = readMonths();
+    sales    = ms.reduce((a,m)=>a+m.s,0);
+    expenses = ms.reduce((a,m)=>a+m.e,0);
+    const gsum = ms.reduce((a,m)=>a+(Math.max(0,parseFloat(m.g)||0)),0);
+    if (gsum > 0) withheldOverride = gsum;
+  } else {
+    sales = num("sales"); expenses = num("expenses");
+  }
+  return {
+    mode, sales, expenses, withheldOverride,
+    aoiro: parseInt(document.getElementById("aoiro").value,10),
+    withhold: document.getElementById("withhold").checked,
+    kyuyo: num("kyuyo"), shakaihoken: num("shakaihoken"),
+    student: document.getElementById("student").checked,
+    age19_22: document.getElementById("age19_22").checked,
+    parentRate: parseFloat(document.getElementById("parentRate").value)
+  };
+}
+
+/* ============================ 月別テーブルの生成 ============================ */
+function buildMonthlyTable(){
+  const tb = document.getElementById("monthRows");
+  tb.innerHTML = MONTH_LABELS.map((label,i)=>`
+    <tr>
+      <td>${label}</td>
+      <td><input type="number" id="m-s-${i}" min="0" step="1000" inputmode="numeric" placeholder="0"></td>
+      <td><input type="number" id="m-e-${i}" min="0" step="1000" inputmode="numeric" placeholder="0"></td>
+      <td><input type="number" id="m-g-${i}" min="0" step="1000" inputmode="numeric" placeholder="自動"></td>
+    </tr>`).join("");
+}
+function updateMonthlyTotals(){
+  const ms = readMonths();
+  document.getElementById("mTotalSales").textContent = yen(ms.reduce((a,m)=>a+m.s,0));
+  document.getElementById("mTotalExp").textContent   = yen(ms.reduce((a,m)=>a+m.e,0));
+  const gsum = ms.reduce((a,m)=>a+(Math.max(0,parseFloat(m.g)||0)),0);
+  document.getElementById("mTotalGen").textContent   = gsum>0 ? yen(gsum) : "自動";
+}
+function applyModeVisibility(){
+  const monthly = currentMode()==="monthly";
+  document.getElementById("monthlyFields").classList.toggle("hidden", !monthly);
+  document.getElementById("annualFields").classList.toggle("hidden", monthly);
+}
+
+/* ============================ 保存 / 復元（localStorage） ============================ */
+const STORE_KEY = "gakusei-tax-sim-v1";
+function collectState(){
+  const val = id => document.getElementById(id).value;
+  const chk = id => document.getElementById(id).checked;
+  return {
+    v:1, mode: currentMode(),
+    months: readMonths(),
+    annualSales: val("sales"), annualExpenses: val("expenses"),
+    aoiro: val("aoiro"), withhold: chk("withhold"),
+    kyuyo: val("kyuyo"), shakaihoken: val("shakaihoken"),
+    student: chk("student"), age19_22: chk("age19_22"),
+    parentRate: val("parentRate"),
+    savedAt: new Date().toISOString()
+  };
+}
+function applyState(s){
+  if (!s) return;
+  if (s.mode){ const r=document.querySelector(`input[name="mode"][value="${s.mode}"]`); if(r) r.checked=true; }
+  if (Array.isArray(s.months)){
+    s.months.forEach((m,i)=>{
+      const set=(id,v)=>{ const el=document.getElementById(id); if(el&&v!=null&&v!=="") el.value=v; };
+      set("m-s-"+i, m.s); set("m-e-"+i, m.e); set("m-g-"+i, m.g);
+    });
+  }
+  const setV=(id,v)=>{ if(v!=null){ const el=document.getElementById(id); if(el) el.value=v; } };
+  const setC=(id,v)=>{ if(v!=null){ const el=document.getElementById(id); if(el) el.checked=!!v; } };
+  setV("sales", s.annualSales); setV("expenses", s.annualExpenses);
+  setV("aoiro", s.aoiro); setC("withhold", s.withhold);
+  setV("kyuyo", s.kyuyo); setV("shakaihoken", s.shakaihoken);
+  setC("student", s.student); setC("age19_22", s.age19_22);
+  setV("parentRate", s.parentRate);
+}
+function saveState(){
+  try{
+    const s = collectState();
+    localStorage.setItem(STORE_KEY, JSON.stringify(s));
+    const t = new Date(s.savedAt);
+    document.getElementById("savedInfo").innerHTML =
+      `<b>✓ 保存済み</b> ${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")}`;
+  }catch(e){
+    document.getElementById("savedInfo").textContent = "⚠ 保存できませんでした（プライベートモード？）";
+  }
+}
+function loadState(){
+  try{ const raw = localStorage.getItem(STORE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+
+function render(){
+  const inp = readInputs();
+  const r = calc(inp);
+
+  // --- KPI: 還付/追納 ---
+  const settleEl = document.getElementById("settle");
+  const labelEl = document.getElementById("settleLabel");
+  if (!inp.withhold){
+    labelEl.textContent = "確定申告で納める所得税";
+    settleEl.textContent = yen(r.totalIncomeTax);
+    settleEl.className = "v neg";
+  } else if (r.settle >= 0){
+    labelEl.textContent = "確定申告での還付額（戻ってくる）";
+    settleEl.textContent = "+" + yen(r.settle);
+    settleEl.className = "v pos";
+  } else {
+    labelEl.textContent = "確定申告で追加で納める額";
+    settleEl.textContent = yen(-r.settle);
+    settleEl.className = "v neg";
+  }
+
+  document.getElementById("withheld").textContent = yen(r.withheld);
+  document.getElementById("incomeTax").textContent = yen(r.totalIncomeTax);
+  document.getElementById("juminTax").textContent = r.juminHikazei ? "非課税" : yen(r.juminTax);
+  const tedori = inp.sales - inp.expenses - r.totalIncomeTax - r.juminTax;
+  document.getElementById("tedori").textContent = yen(tedori);
+
+  // --- 内訳テーブル ---
+  const rows = [
+    ["事業の利益（売上−経費）", yen(r.profit)],
+    ["青色申告特別控除", "−"+yen(r.aoiroApplied)],
+    ["＝ 事業所得", yen(r.jigyoShotoku)],
+  ];
+  if (inp.kyuyo>0) rows.push(["＋ 給与所得（バイト）", yen(r.kyuyoShotoku)]);
+  rows.push(["＝ 合計所得金額", yen(r.goukeiShotoku)]);
+  rows.push(["基礎控除", "−"+yen(r.kiso)]);
+  if (r.kinrou>0) rows.push(["勤労学生控除", "−"+yen(r.kinrou)]);
+  if (r.shakai>0) rows.push(["社会保険料控除", "−"+yen(r.shakai)]);
+  rows.push(["＝ 課税所得", yen(r.kazei)]);
+  rows.push(["所得税", yen(r.baseTax)]);
+  rows.push(["復興特別所得税(2.1%)", yen(r.fukkou)]);
+
+  let html = rows.map((x,i)=>`<tr><td class="${i<3||x[0].startsWith('＝')?'':'muted'}">${x[0]}</td><td>${x[1]}</td></tr>`).join("");
+  html += `<tr class="total"><td>確定所得税額</td><td>${yen(r.totalIncomeTax)}</td></tr>`;
+  document.getElementById("breakdown").innerHTML = html;
+
+  renderWalls(r, inp);
+  renderSim(r, inp);
+  updateMonthlyTotals();
+  saveState();
+}
+
+/* --- 扶養の壁ダッシュボード --- */
+function renderWalls(r, inp){
+  const g = r.goukeiShotoku;
+  const walls = [
+    {v:580000, name:"扶養フル控除の壁", desc:"ここまでは親が満額の扶養控除。給与のみなら年収123万円"},
+    {v:850000, name:"控除キープの壁", desc:"特定親族特別控除が満額(63万)／勤労学生控除もここまで。給与のみなら約150万円"},
+    {v:1230000,name:"扶養ゼロの壁", desc:"超えると親はあなたを扶養に入れられない。給与のみなら約188万円"}
+  ];
+  let html = "";
+  for (const w of walls){
+    const pct = Math.min(100, g / w.v * 100);
+    const over = g > w.v;
+    const near = !over && pct >= 85;
+    const col = over ? "var(--danger)" : near ? "var(--warn)" : "var(--ok)";
+    const st = over ? ["st-danger","超過"] : near ? ["st-warn","あと少し"] : ["st-ok","余裕あり"];
+    const remain = w.v - g;
+    const capTxt = over
+      ? `⚠️ <b style="color:var(--txt)">${yen(-remain)}</b> オーバー（経費をあと ${yen(-remain)} 計上すれば壁の内側に戻せます）`
+      : `この壁まで あと <b style="color:var(--txt)">${yen(remain)}</b> の余裕（利益がこれ以上増えると壁に近づきます）`;
+    html += `<div class="wall">
+      <div class="top">
+        <span><b>${w.name}</b>（合計所得 ${man(w.v)}万円）</span>
+        <span class="status ${st[0]}">${st[1]}</span>
+      </div>
+      <div class="bar"><i style="width:${pct}%;background:${col}"></i></div>
+      <div class="cap">${capTxt}<br><span style="opacity:.85">${w.desc}</span></div>
+    </div>`;
+  }
+  document.getElementById("walls").innerHTML = html;
+
+  // 親のメリット
+  const ts = tokuteiShinzoku(g);
+  const juminKojo = tokuteiShinzokuJumin(g);
+  const parentSaveIncome = ts.val * inp.parentRate;
+  const parentSaveJumin = juminKojo * 0.10;
+  const parentSaveTotal = parentSaveIncome + parentSaveJumin;
+  let msg;
+  if (!inp.age19_22){
+    msg = `<b>年齢19〜22歳のチェックが外れています。</b> 一般の扶養（所得税38万・住民税33万）で判定してください。この欄は特定扶養年代向けの表示です。`;
+  } else if (ts.val === 0){
+    msg = `😢 <b>合計所得が123万円を超えたため、親はあなたを扶養に入れられません。</b> 親の税負担が増えます（所得税で約 ${yen(630000*inp.parentRate)} の控除がまるごと消える計算）。`;
+  } else {
+    const label = g <= 580000 ? "特定扶養控除（63万円）" : `${ts.name}（${man(ts.val)}万円）`;
+    msg = `👨‍👩‍👧 現在あなたは親の<b>${label}</b>の対象です。<br>
+      親の節税額（概算）＝ 所得税 ${yen(parentSaveIncome)} ＋ 住民税 ${yen(parentSaveJumin)} ＝ <b style="color:var(--ok)">約 ${yen(parentSaveTotal)}／年</b>。<br>
+      <span style="color:var(--sub);font-size:.72rem">※親の所得税限界税率 ${(inp.parentRate*100)}% で試算。設定は入力欄の「親の税率を設定」から変更できます。</span>`;
+  }
+  document.getElementById("parentBenefit").innerHTML = msg;
+}
+
+/* --- 経費・売上シミュレーション --- */
+function renderSim(r, inp){
+  const g = r.goukeiShotoku;
+
+  // 経費を1万円増やしたときの自分の節税
+  const r2 = calc({...inp, expenses: inp.expenses + 10000});
+  const selfSave = r.totalIncomeTax - r2.totalIncomeTax + (r.juminTax - r2.juminTax);
+
+  // 親の控除が変わる分岐（壁をまたぐか）
+  const tsNow = tokuteiShinzoku(g);
+  const tsNext = tokuteiShinzoku(r2.goukeiShotoku);
+  const parentChange = (tsNext.val - tsNow.val) * inp.parentRate + (tokuteiShinzokuJumin(r2.goukeiShotoku)-tokuteiShinzokuJumin(g))*0.10;
+
+  let html = `
+    <div class="simline">💡 いまの<b>所得税＋住民税の実効的な限界税率</b>は約 <b>${Math.round((r.marginal+ (r.juminHikazei?0:0.10))*100)}%</b>。
+    つまり経費を1万円増やすと、あなた自身の税金は約 <b>${yen(selfSave)}</b> 減ります。</div>`;
+
+  if (Math.abs(parentChange) > 0){
+    html += `<div class="simline" style="margin-top:8px">👪 さらにその1万円で親側の壁の位置が変わり、親の税金が約 <b>${yen(Math.abs(parentChange))}</b> ${parentChange>0?'減ります':'増えます'}。</div>`;
+  }
+
+  // 目標: 各壁の内側に収めるのに必要な経費
+  html += `<div class="pill-row">`;
+  for (const w of [580000,850000]){
+    if (g > w){
+      const needExpense = g - w; // これだけ経費を増やせば壁の内側（給与0前提の概算）
+      html += `<span class="badge" style="color:var(--warn);border-color:var(--warn)">「${man(w)}万円の壁」に収めるには あと約 ${yen(needExpense)} の経費</span>`;
+    }
+  }
+  html += `</div>`;
+
+  html += `<details style="margin-top:12px"><summary>「そもそも確定申告は必要？」の目安</summary>
+    <div class="simline" style="margin-top:8px">
+    事業所得（＝合計所得）が <b>48万円</b>（基礎控除の従来ライン）や、源泉徴収されていて<b>還付</b>が受けられる場合は確定申告した方が得なことが多いです。
+    現在の合計所得は <b>${yen(g)}</b>。${r.withheld>0 && r.settle>0 ? `源泉徴収 ${yen(r.withheld)} のうち <b style="color:var(--ok)">${yen(r.settle)} が還付</b>される見込みなので、申告するとお金が戻ってきます。` : (g>480000? '申告が必要になる可能性が高い水準です。' : '所得が低いため納税は発生しない見込みですが、源泉徴収があるなら還付を受けるために申告するのがおすすめです。')}
+    </div></details>`;
+
+  document.getElementById("simarea").innerHTML = html;
+}
+
+/* ============================ 書き出し / 読み込み / リセット ============================ */
+function exportJSON(){
+  const s = collectState();
+  const blob = new Blob([JSON.stringify(s,null,2)], {type:"application/json"});
+  const a = document.createElement("a");
+  const d = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = `税金シミュ_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importJSON(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const s = JSON.parse(reader.result);
+      applyState(s);
+      applyModeVisibility();
+      render();
+      alert("読み込みました。");
+    }catch(e){ alert("読み込みに失敗しました。正しいバックアップファイルか確認してください。"); }
+  };
+  reader.readAsText(file);
+}
+function resetAll(){
+  if (!confirm("入力内容をすべて消去して初期状態に戻します。よろしいですか？")) return;
+  try{ localStorage.removeItem(STORE_KEY); }catch(e){}
+  location.reload();
+}
+
+/* ============================ 初期化 ============================ */
+function init(){
+  buildMonthlyTable();          // 先に月別の入力欄を生成
+  const saved = loadState();
+  if (saved) applyState(saved); // 保存があれば復元
+  applyModeVisibility();
+
+  // すべての入力（動的生成の月別欄含む）で再計算＋自動保存
+  document.addEventListener("input", e=>{
+    if (e.target.matches("input,select")) render();
+  });
+  document.addEventListener("change", e=>{
+    if (e.target.matches('input[name="mode"]')){ applyModeVisibility(); }
+    if (e.target.matches("input,select")) render();
+  });
+
+  document.getElementById("btnExport").addEventListener("click", exportJSON);
+  document.getElementById("btnImport").addEventListener("click", ()=>document.getElementById("fileInput").click());
+  document.getElementById("fileInput").addEventListener("change", e=>{
+    if (e.target.files[0]) importJSON(e.target.files[0]);
+    e.target.value = "";
+  });
+  document.getElementById("btnReset").addEventListener("click", resetAll);
+
+  render();
+}
+init();
+</script>
+</body>
+</html>
